@@ -17,19 +17,19 @@ sequenceDiagram
     participant W as WebSocket Hub
     participant TV as Waiting Room TV
 
-    R->>S: POST /api/patients (Name, Phone)
+    R->>S: "POST /api/patients (Name, Phone)"
     Note over S: Save state snapshot to Undo stack
     S->>S: Push patient to Queue array & increment tokenCounter
     S->>W: Trigger Broadcast
-    W->>TV: WS: STATE_UPDATE (New queue payload)
-    W->>R: WS: STATE_UPDATE (Trigger ticket print slip)
-    W->>P: WS: STATE_UPDATE (Refresh mobile tracker wait estimation)
+    W->>TV: "WS: STATE_UPDATE (New queue payload)"
+    W->>R: "WS: STATE_UPDATE (Trigger ticket print slip)"
+    W->>P: "WS: STATE_UPDATE (Refresh mobile tracker wait estimation)"
     
-    R->>S: POST /api/call-next
+    R->>S: "POST /api/call-next"
     Note over S: Calculate actual duration of completed patient
     S->>S: Set active status to 'calling' and record timestamp
     S->>W: Trigger Broadcast
-    TV->>TV: Synthesize Chime & speak aloud token announcement
+    TV->>TV: "Synthesize Chime & speak aloud token announcement"
 ```
 
 ---
