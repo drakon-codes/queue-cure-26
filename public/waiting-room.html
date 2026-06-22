@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Waiting Room TV Board — Queue Cure</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body style="padding-bottom: 50px;"> <!-- Padding for bottom marquee -->
+  <header>
+    <div class="nav-container">
+      <a href="index.html" class="logo">
+        <div class="logo-icon"></div>
+        Queue Cure
+      </a>
+      <div class="nav-links">
+        <a href="receptionist.html" class="nav-btn">Receptionist Dashboard</a>
+        <a href="waiting-room.html" class="nav-btn active">Waiting Room TV</a>
+        <!-- Voice Announcement Toggle -->
+        <button id="btn-voice-toggle" class="btn btn-secondary" style="padding: 0.4rem 1rem; font-size: 0.85rem;">
+          🔊 Voice Calls: ON
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="tv-layout">
+      
+      <!-- Left side: NOW SERVING display -->
+      <div class="tv-main">
+        <div id="serving-billboard" class="serving-banner serving-pulse">
+          
+          <!-- Doctor Break Overlay -->
+          <div id="break-overlay-view" class="break-overlay" style="display: none;">
+            <div class="break-icon">☕</div>
+            <h1 class="text-warning" style="font-size: 3rem; font-weight: 800; margin-bottom: 0.5rem;">Doctor on Break</h1>
+            <p style="color: var(--text-secondary); font-size: 1.2rem; max-width: 450px;">
+              Consultations are temporarily paused and will resume shortly. Thank you for your patience!
+            </p>
+          </div>
+
+          <!-- Main Serving Stats -->
+          <div id="serving-content">
+            <span class="serving-label">NOW SERVING IN CABIN 1</span>
+            <h1 id="billboard-token" class="serving-token">#101</h1>
+            <p id="billboard-name" class="serving-name">Aravind Kumar</p>
+          </div>
+
+          <div id="no-serving-content" style="display: none; text-align: center;">
+            <div style="font-size: 4rem; margin-bottom: 1.5rem;">🏥</div>
+            <h2 class="text-gradient" style="font-size: 2.25rem;">Doctor's Cabin Ready</h2>
+            <p class="text-muted" style="font-size: 1.1rem; max-width: 400px; margin: 0 auto;">
+              The doctor is active. Waiting for the receptionist to call the next patient.
+            </p>
+          </div>
+        </div>
+
+        <!-- Waiting room live stats row -->
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem;">
+          <div class="glass-card" style="padding: 1.25rem 1.5rem; text-align: center;">
+            <p style="font-size: 0.85rem; color: var(--text-secondary); text-transform: uppercase; font-weight: 600; margin-bottom: 0.25rem;">Total Waiting</p>
+            <h2 id="tv-stat-waiting" class="text-warning" style="font-size: 2.25rem; margin-bottom: 0; font-weight: 800;">0</h2>
+          </div>
+          <div class="glass-card" style="padding: 1.25rem 1.5rem; text-align: center;">
+            <p style="font-size: 0.85rem; color: var(--text-secondary); text-transform: uppercase; font-weight: 600; margin-bottom: 0.25rem;">Est. Wait Time</p>
+            <h2 id="tv-stat-wait-time" class="text-info" style="font-size: 2.25rem; margin-bottom: 0; font-weight: 800;">0 mins</h2>
+          </div>
+          <div class="glass-card" style="padding: 1.25rem 1.5rem; text-align: center;">
+            <p style="font-size: 0.85rem; color: var(--text-secondary); text-transform: uppercase; font-weight: 600; margin-bottom: 0.25rem;">Current Speed</p>
+            <h2 id="tv-stat-avg-speed" class="text-success" style="font-size: 2.25rem; margin-bottom: 0; font-weight: 800;">10m/pt</h2>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right side: Next Up and Upcoming Patients -->
+      <div class="tv-sidebar">
+        
+        <!-- Next Up Widget -->
+        <div class="glass-card" style="flex: 1; display: flex; flex-direction: column;">
+          <h2>Next Up</h2>
+          <p class="text-muted" style="font-size: 0.85rem; margin-bottom: 1.5rem;">Upcoming tokens in queue order.</p>
+          
+          <div id="tv-timeline" class="timeline">
+            <!-- Timeline items will be dynamically generated -->
+          </div>
+        </div>
+
+        <!-- Mini table of rest of the queue -->
+        <div class="glass-card" style="height: 250px; display: flex; flex-direction: column; overflow: hidden;">
+          <h2>Remaining In Line</h2>
+          <div class="table-container" style="flex: 1; overflow-y: auto; margin-top: 0.5rem;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Token</th>
+                  <th>Name</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="tv-remaining-body">
+                <tr>
+                  <td colspan="3" style="text-align: center; color: var(--text-muted);">Queue is empty</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- Bottom ticker/marquee -->
+  <div class="marquee-container">
+    <div class="marquee-content">
+      📢 Welcome to Queue Cure. Please maintain silence in the waiting room. • Live estimated wait times are computed dynamically based on clinic speed. • Patients can scan the QR code at the desk or visit index.html to track their ticket on mobile. • Stay safe, drink plenty of water, and consult your doctor.
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    const btnVoiceToggle = document.getElementById('btn-voice-toggle');
+    const breakOverlayView = document.getElementById('break-overlay-view');
+    const servingBillboard = document.getElementById('serving-billboard');
+    
+    // Serving sections
+    const servingContent = document.getElementById('serving-content');
+    const noServingContent = document.getElementById('no-serving-content');
+    const billboardToken = document.getElementById('billboard-token');
+    const billboardName = document.getElementById('billboard-name');
+
+    // Stats
+    const tvStatWaiting = document.getElementById('tv-stat-waiting');
+    const tvStatWaitTime = document.getElementById('tv-stat-wait-time');
+    const tvStatAvgSpeed = document.getElementById('tv-stat-avg-speed');
+
+    // Tables & Timeline
+    const tvTimeline = document.getElementById('tv-timeline');
+    const tvRemainingBody = document.getElementById('tv-remaining-body');
+
+    // Load initial voice toggle state
+    updateVoiceButtonUI();
+
+    // Toggle Voice Announcements
+    btnVoiceToggle.addEventListener('click', () => {
+      QueueApp.toggleVoice(!QueueApp.voiceEnabled);
+      updateVoiceButtonUI();
+    });
+
+    function updateVoiceButtonUI() {
+      if (QueueApp.voiceEnabled) {
+        btnVoiceToggle.textContent = '🔊 Voice Calls: ON';
+        btnVoiceToggle.classList.remove('btn-secondary');
+        btnVoiceToggle.classList.add('btn-primary');
+      } else {
+        btnVoiceToggle.textContent = '🔇 Voice Calls: OFF';
+        btnVoiceToggle.classList.remove('btn-primary');
+        btnVoiceToggle.classList.add('btn-secondary');
+      }
+    }
+
+    // Connect WebSocket & fetch initial state
+    QueueApp.onStateUpdate((state) => {
+      renderWaitingRoom(state);
+    });
+
+    QueueApp.initWS();
+    QueueApp.fetchState();
+
+    // Render Waiting Room Display Board
+    function renderWaitingRoom(state) {
+      // 1. Check Doctor break status
+      if (state.doctorOnBreak) {
+        breakOverlayView.style.display = 'flex';
+      } else {
+        breakOverlayView.style.display = 'none';
+      }
+
+      const waiting = state.queue.filter(p => p.status === 'waiting');
+      const currentCalling = state.queue.find(p => p.status === 'calling');
+
+      // 2. Main serving card
+      if (currentCalling) {
+        servingContent.style.display = 'block';
+        noServingContent.style.display = 'none';
+        billboardToken.textContent = `#${currentCalling.tokenNumber}`;
+        billboardName.textContent = currentCalling.name;
+        servingBillboard.classList.add('serving-pulse');
+      } else {
+        servingContent.style.display = 'none';
+        noServingContent.style.display = 'block';
+        servingBillboard.classList.remove('serving-pulse');
+      }
+
+      // 3. Stats update
+      tvStatWaiting.textContent = waiting.length;
+      tvStatAvgSpeed.textContent = `${state.activeAverageTime}m`;
+
+      // Wait estimate computation
+      // Est wait time for the next person in line = waiting count * activeAverageTime
+      const estWaitMins = waiting.length * state.activeAverageTime;
+      tvStatWaitTime.textContent = estWaitMins === 0 ? '0 mins' : `${estWaitMins} mins`;
+
+      // 4. Update Next Up Timeline (Show next 3 patients in queue)
+      tvTimeline.innerHTML = '';
+      if (waiting.length === 0) {
+        tvTimeline.innerHTML = `<p class="text-muted" style="text-align: center; margin: 1rem 0;">No patients waiting next.</p>`;
+      } else {
+        const nextUp = waiting.slice(0, 3);
+        nextUp.forEach((p, idx) => {
+          const div = document.createElement('div');
+          div.className = 'timeline-item';
+          
+          let estText = '';
+          const hasActive = !!currentCalling;
+          const individualWait = (idx + (hasActive ? 1 : 0)) * state.activeAverageTime;
+          
+          if (individualWait === 0) {
+            estText = 'Next up';
+          } else {
+            estText = `Est. ~${individualWait}m`;
+          }
+
+          div.innerHTML = `
+            <div class="timeline-dot"></div>
+            <span class="timeline-token">#${p.tokenNumber}</span>
+            <span class="timeline-name">${p.name}</span>
+            <span class="badge ${individualWait === 0 ? 'badge-calling' : 'badge-waiting'}" style="font-size: 0.65rem; padding: 0.15rem 0.5rem;">${estText}</span>
+          `;
+          tvTimeline.appendChild(div);
+        });
+      }
+
+      // 5. Remaining queue items (beyond index 3)
+      const remaining = waiting.slice(3);
+      if (remaining.length === 0) {
+        tvRemainingBody.innerHTML = `<tr><td colspan="3" style="text-align: center; color: var(--text-muted);">No remaining patients in line.</td></tr>`;
+      } else {
+        tvRemainingBody.innerHTML = '';
+        remaining.forEach((p, idx) => {
+          // Patient waiting calculation
+          const offsetIdx = idx + 3; // accounting for the first 3
+          const hasActive = !!currentCalling;
+          const waitMins = (offsetIdx + (hasActive ? 1 : 0)) * state.activeAverageTime;
+
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td><strong>#${p.tokenNumber}</strong></td>
+            <td>${p.name}</td>
+            <td><span class="text-warning">Est. ~${waitMins}m</span></td>
+          `;
+          tvRemainingBody.appendChild(tr);
+        });
+      }
+    }
+  </script>
+</body>
+</html>

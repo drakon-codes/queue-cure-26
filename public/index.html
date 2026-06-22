@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Queue Cure '26 — Clinic Queue Portal</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="nav-container">
+      <a href="index.html" class="logo">
+        <div class="logo-icon"></div>
+        Queue Cure
+      </a>
+      <div class="nav-links">
+        <a href="receptionist.html" class="nav-btn">Receptionist Dashboard</a>
+        <a href="waiting-room.html" class="nav-btn">Waiting Room TV</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="portal-hero">
+      <h1>Eliminating the 3-Hour Clinic Wait</h1>
+      <p class="text-gradient" style="font-size: 1.25rem; color: var(--text-secondary); max-width: 600px; margin: 0 auto 2.5rem;">
+        Empowering doctors, receptionists, and patients with real-time queue visibility and voice announcements.
+      </p>
+    </div>
+
+    <div class="portal-grid">
+      <!-- Receptionist Card -->
+      <a href="receptionist.html" style="text-decoration: none; color: inherit;">
+        <div class="glass-card portal-card">
+          <div class="card-icon">👩‍💻</div>
+          <h2>Receptionist Desk</h2>
+          <p class="text-muted" style="margin-bottom: 1.5rem;">
+            Add patients, issue printed tokens, call the next patient, skip/recall, and manage clinic speed settings.
+          </p>
+          <span class="btn btn-primary" style="width: 100%;">Enter Dashboard</span>
+        </div>
+      </a>
+
+      <!-- TV Screen Card -->
+      <a href="waiting-room.html" style="text-decoration: none; color: inherit;">
+        <div class="glass-card portal-card">
+          <div class="card-icon">📺</div>
+          <h2>Waiting Room TV</h2>
+          <p class="text-muted" style="margin-bottom: 1.5rem;">
+            A full-screen dashboard designed for clinic TV monitors. Displays current serving patient and voice announcements.
+          </p>
+          <span class="btn btn-secondary" style="width: 100%;">Launch Display</span>
+        </div>
+      </a>
+
+      <!-- Patient Tracker Card -->
+      <div class="glass-card">
+        <div style="text-align: center; margin-bottom: 1.5rem;">
+          <div class="card-icon" style="width: 64px; height: 64px; border-radius: 50%; background: rgba(6, 182, 212, 0.1); border: 1px solid rgba(6, 182, 212, 0.2); display: flex; align-items: center; justify-content: center; margin: 0 auto 1.5rem; font-size: 2rem; color: var(--info);">📱</div>
+          <h2>My Ticket Tracker</h2>
+          <p class="text-muted">
+            Are you waiting outside? Enter your issued token to check your exact position and live wait estimation.
+          </p>
+        </div>
+
+        <div class="form-group">
+          <label for="track-token-input">Your Token Number</label>
+          <div style="display: flex; gap: 0.75rem;">
+            <input type="number" id="track-token-input" class="form-input" placeholder="e.g. 101" min="101">
+            <button id="btn-track" class="btn btn-primary">Track</button>
+          </div>
+        </div>
+
+        <div id="tracker-result" style="display: none; margin-top: 1.5rem; padding: 1.25rem; border-radius: var(--radius-sm); background: rgba(255,255,255,0.02); border: 1px solid var(--border);">
+          <!-- Results populated by JS -->
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer style="margin-top: auto; padding: 2rem; text-align: center; border-top: 1px solid var(--border); color: var(--text-muted); font-size: 0.875rem;">
+    Queue Cure '26 &copy; Built for Wooble Hackathon. Live syncing active.
+  </footer>
+
+  <script src="app.js"></script>
+  <script>
+    // Initialise app and hook track features
+    QueueApp.initWS();
+    QueueApp.fetchState();
+
+    const trackInput = document.getElementById('track-token-input');
+    const trackBtn = document.getElementById('btn-track');
+    const trackerResult = document.getElementById('tracker-result');
+
+    function performTracking() {
+      const val = trackInput.value.trim();
+      if (!val) {
+        QueueApp.showToast('Please enter a valid token number', 'warning');
+        return;
+      }
+
+      const metrics = QueueApp.calculateWaitMetrics(val);
+      if (!metrics) {
+        trackerResult.style.display = 'block';
+        trackerResult.innerHTML = `<p class="text-danger" style="text-align: center; font-weight: 500;">No queue data loaded. Try again shortly.</p>`;
+        return;
+      }
+
+      trackerResult.style.display = 'block';
+
+      if (metrics.status === 'not_found') {
+        trackerResult.innerHTML = `
+          <div style="text-align: center;">
+            <p class="text-danger" style="font-weight: 600; margin-bottom: 0.25rem;">Token Not Found</p>
+            <p style="font-size: 0.85rem; color: var(--text-secondary);">Please verify the token number printed on your ticket slip.</p>
+          </div>
+        `;
+      } else if (metrics.status === 'completed') {
+        trackerResult.innerHTML = `
+          <div style="text-align: center;">
+            <p class="text-success" style="font-weight: 600; margin-bottom: 0.25rem;">Consultation Completed</p>
+            <p style="font-size: 0.85rem; color: var(--text-secondary);">Your consultation is finished. Thank you for using Queue Cure!</p>
+          </div>
+        `;
+      } else if (metrics.status === 'skipped') {
+        trackerResult.innerHTML = `
+          <div style="text-align: center;">
+            <p class="text-warning" style="font-weight: 600; margin-bottom: 0.25rem;">Token Skipped</p>
+            <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.75rem;">You were called but weren't present. Please request receptionist to recall you.</p>
+            <button onclick="requestRecall(${val})" class="btn btn-secondary" style="font-size: 0.8rem; padding: 0.4rem 1rem;">Send Recall Request</button>
+          </div>
+        `;
+      } else if (metrics.status === 'calling') {
+        trackerResult.innerHTML = `
+          <div style="text-align: center;" class="pulse-glow" style="border-radius: var(--radius-sm); padding: 0.5rem;">
+            <p class="text-success" style="font-weight: 700; font-size: 1.15rem; margin-bottom: 0.25rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem;">
+              <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--success); animation:pulse-dot 1.5s infinite;"></span>
+              It's Your Turn!
+            </p>
+            <p style="font-weight: 600; font-size: 1.25rem; margin: 0.5rem 0;">Token #${val}</p>
+            <p style="font-size: 0.85rem; color: var(--text-secondary);">Please proceed to the doctor's room immediately.</p>
+          </div>
+        `;
+      } else if (metrics.status === 'waiting') {
+        const timeStr = metrics.estimatedWait === 0 ? 'Less than a minute' : `${metrics.estimatedWait} mins`;
+        
+        // Show status of doctor
+        let doctorText = '';
+        if (QueueApp.state && QueueApp.state.doctorOnBreak) {
+          doctorText = `<p class="text-warning" style="font-size: 0.8rem; margin-top: 0.75rem; font-weight: 500;">⚠️ Doctor is currently on a break. Wait times are temporarily paused.</p>`;
+        }
+
+        trackerResult.innerHTML = `
+          <div>
+            <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border); padding-bottom: 0.5rem; margin-bottom: 0.75rem;">
+              <span style="color: var(--text-secondary);">Patient:</span>
+              <strong style="color: var(--text-primary);">${metrics.name}</strong>
+            </div>
+            <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+              <span style="color: var(--text-secondary);">People ahead of you:</span>
+              <strong class="text-info">${metrics.ahead} patients</strong>
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <span style="color: var(--text-secondary);">Est. Waiting Time:</span>
+              <strong class="text-warning" style="font-size: 1.2rem;">${timeStr}</strong>
+            </div>
+            ${doctorText}
+          </div>
+        `;
+      }
+    }
+
+    // Recall request helper
+    async function requestRecall(tokenNum) {
+      const btn = event.target;
+      const success = await QueueApp.apiRequest(`/api/recall/${tokenNum}`, 'POST', null, btn);
+      if (success) {
+        QueueApp.showToast(`Token ${tokenNum} recall request submitted!`, 'success');
+        performTracking();
+      }
+    }
+
+    trackBtn.addEventListener('click', performTracking);
+    trackInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') performTracking();
+    });
+
+    // Auto-update tracking view if open during state changes
+    QueueApp.onStateUpdate((state) => {
+      if (trackInput.value.trim()) {
+        performTracking();
+      }
+    });
+  </script>
+</body>
+</html>

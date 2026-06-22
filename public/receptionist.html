@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Receptionist Console — Queue Cure</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="nav-container">
+      <a href="index.html" class="logo">
+        <div class="logo-icon"></div>
+        Queue Cure
+      </a>
+      <div class="nav-links">
+        <a href="receptionist.html" class="nav-btn active">Receptionist Dashboard</a>
+        <a href="waiting-room.html" class="nav-btn">Waiting Room TV</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="dashboard-grid">
+      
+      <!-- Sidebar Controls (Add Patient & Configuration) -->
+      <div class="sidebar">
+        
+        <!-- Add Patient Form -->
+        <div class="glass-card">
+          <h2>Add New Patient</h2>
+          <form id="add-patient-form">
+            <div class="form-group">
+              <label for="patient-name">Patient Name *</label>
+              <input type="text" id="patient-name" class="form-input" placeholder="Enter full name" required autocomplete="off">
+            </div>
+            
+            <div class="form-group">
+              <label for="patient-phone">Phone Number (Optional)</label>
+              <input type="tel" id="patient-phone" class="form-input" placeholder="e.g., 9876543210" pattern="[0-9]{10}" title="Ten-digit phone number">
+            </div>
+            
+            <button type="submit" id="btn-submit-patient" class="btn btn-primary" style="width: 100%;">
+              ➕ Issue Token
+            </button>
+          </form>
+
+          <!-- Ticket Printer Animation View -->
+          <div class="ticket-printer" style="margin-top: 1.5rem;">
+            <div class="ticket-slot"></div>
+            <div id="ticket-output" class="ticket-wrapper">
+              <div class="ticket-header">
+                <h3>QUEUE CURE</h3>
+                <p style="font-size: 0.8rem;">Token Slip</p>
+              </div>
+              <div class="ticket-body">
+                <p style="font-size: 0.75rem; color: #4b5563;">PATIENT NAME</p>
+                <h4 id="ticket-name" style="margin: 0.2rem 0; font-size: 1.1rem; color: #111827;">John Doe</h4>
+                <p style="font-size: 0.75rem; color: #4b5563;">TOKEN NUMBER</p>
+                <h1 id="ticket-token" class="ticket-token">105</h1>
+              </div>
+              <div class="ticket-footer">
+                <p id="ticket-date">June 22, 2026</p>
+                <p>Please track live on index.html</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Configuration Settings -->
+        <div class="glass-card">
+          <h2>Settings</h2>
+          
+          <div class="form-group">
+            <label for="consult-time-slider">Manual Consultation Time: <span id="consult-time-display" class="text-info">10</span> mins</label>
+            <input type="range" id="consult-time-slider" min="2" max="30" value="10" class="form-input" style="padding: 0;">
+          </div>
+
+          <div class="form-group" style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem;">
+            <label for="toggle-calc-avg" style="margin-bottom: 0; cursor: pointer;">
+              Use Historical Average<br>
+              <span style="font-size: 0.75rem; color: var(--text-muted);">Calculate estimation from doctor speeds</span>
+            </label>
+            <input type="checkbox" id="toggle-calc-avg" style="width: 20px; height: 20px; cursor: pointer;">
+          </div>
+
+          <div style="border-top: 1px solid var(--border); padding-top: 1.25rem; display: flex; flex-direction: column; gap: 0.75rem;">
+            <!-- Doctor Break Toggle -->
+            <button id="btn-break-toggle" class="btn btn-secondary" style="width: 100%;">
+              ☕ Mark Doctor On Break
+            </button>
+
+            <!-- Reset Queue Trigger -->
+            <button id="btn-reset-trigger" class="btn btn-danger" style="width: 100%;">
+              🔄 Reset Queue (End Day)
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Dash Content (Active Call & Tables) -->
+      <div class="main-content">
+        
+        <!-- Call Queue Controls -->
+        <div class="glass-card" style="position: relative;">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.5rem;">
+            <div>
+              <h2>Call Controls</h2>
+              <p class="text-muted">Manage active calling state and revert mistakes instantly.</p>
+            </div>
+            <div>
+              <span id="doctor-status-badge" class="badge badge-completed">Doctor Active</span>
+            </div>
+          </div>
+
+          <div style="display: flex; gap: 1rem; align-items: stretch; flex-wrap: wrap;">
+            <!-- Call Next Action Button -->
+            <button id="btn-call-next" class="btn btn-primary" style="flex: 2; padding: 1.5rem; font-size: 1.25rem; font-weight: 700; border-radius: var(--radius-md);">
+              🔔 Call Next Token
+            </button>
+
+            <!-- Undo Action Button -->
+            <button id="btn-undo" class="btn btn-secondary" style="flex: 1; border-radius: var(--radius-md);" title="Revert last queue change">
+              ↩️ Undo Action
+            </button>
+          </div>
+
+          <!-- Current Patient Serving Display -->
+          <div id="current-serving-card" style="margin-top: 2rem; padding: 1.5rem; border-radius: var(--radius-md); background: rgba(16, 185, 129, 0.05); border: 1px solid rgba(16, 185, 129, 0.15); display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <span style="font-size: 0.8rem; text-transform: uppercase; color: var(--success); font-weight: 700; letter-spacing: 0.05em;">Currently Serving</span>
+              <h1 id="serving-token-number" style="font-size: 3rem; margin: 0.25rem 0; font-weight: 800;">Token #--</h1>
+              <p id="serving-patient-name" style="font-size: 1.15rem; color: var(--text-secondary); font-weight: 500;">No patient active</p>
+            </div>
+            <div id="serving-actions" style="display: none; flex-direction: column; gap: 0.5rem;">
+              <!-- Quick Skip -->
+              <button id="btn-serving-skip" class="btn btn-danger" style="padding: 0.5rem 1rem; font-size: 0.85rem;">Skip Patient</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Real-Time Metrics & Statistics -->
+        <div class="stats-row">
+          <div class="glass-card stat-card stat-waiting">
+            <span class="stat-title">Waiting Patients</span>
+            <span id="stat-waiting-val" class="stat-val">0</span>
+            <span class="stat-desc">Next token: <span id="stat-next-token">None</span></span>
+          </div>
+          <div class="glass-card stat-card stat-serving">
+            <span class="stat-title">Active Time Source</span>
+            <span id="stat-time-val" class="stat-val">10m</span>
+            <span id="stat-time-desc" class="stat-desc">Manual Mode</span>
+          </div>
+          <div class="glass-card stat-card stat-time">
+            <span class="stat-title">Completed Today</span>
+            <span id="stat-completed-val" class="stat-val">0</span>
+            <span id="stat-completed-desc" class="stat-desc">Avg duration: <span id="stat-avg-duration">0m</span></span>
+          </div>
+        </div>
+
+        <!-- Patients Lists Tabs -->
+        <div class="glass-card">
+          <h2 style="margin-bottom: 1.5rem;">Queue Records</h2>
+
+          <!-- Waiting List Table -->
+          <h3 class="text-warning" style="margin-bottom: 0.75rem; border-bottom: 1px solid var(--border); padding-bottom: 0.5rem;">Waiting Queue</h3>
+          <div class="table-container" style="margin-bottom: 2rem;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Token</th>
+                  <th>Name</th>
+                  <th>Phone</th>
+                  <th>Wait Estimate</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="waiting-list-body">
+                <tr>
+                  <td colspan="5" style="text-align: center; color: var(--text-muted);">No patients waiting.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Skipped List -->
+          <h3 class="text-muted" style="margin-bottom: 0.75rem; border-bottom: 1px solid var(--border); padding-bottom: 0.5rem;">Skipped Patients (Absent)</h3>
+          <div class="table-container" style="margin-bottom: 2rem;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Token</th>
+                  <th>Name</th>
+                  <th>Phone</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="skipped-list-body">
+                <tr>
+                  <td colspan="5" style="text-align: center; color: var(--text-muted);">No skipped patients.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Completed List -->
+          <h3 class="text-info" style="margin-bottom: 0.75rem; border-bottom: 1px solid var(--border); padding-bottom: 0.5rem;">Completed Patients</h3>
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>Token</th>
+                  <th>Name</th>
+                  <th>Called At</th>
+                  <th>Completed At</th>
+                  <th>Duration</th>
+                </tr>
+              </thead>
+              <tbody id="completed-list-body">
+                <tr>
+                  <td colspan="5" style="text-align: center; color: var(--text-muted);">No patients completed today.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- Confirmation Modal for Reset -->
+  <div id="reset-modal" class="modal-overlay">
+    <div class="modal-content">
+      <h2 class="text-danger">⚠️ Confirm Reset</h2>
+      <p style="color: var(--text-secondary); margin-bottom: 1rem;">
+        This action will wipe all waiting, skipped, and completed patients from today's list. This cannot be undone.
+      </p>
+      <div class="modal-actions">
+        <button id="btn-reset-cancel" class="btn btn-secondary">Cancel</button>
+        <button id="btn-reset-confirm" class="btn btn-danger">Confirm Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    // Initialize elements
+    const addPatientForm = document.getElementById('add-patient-form');
+    const patientNameInput = document.getElementById('patient-name');
+    const patientPhoneInput = document.getElementById('patient-phone');
+    const btnSubmitPatient = document.getElementById('btn-submit-patient');
+
+    const btnCallNext = document.getElementById('btn-call-next');
+    const btnUndo = document.getElementById('btn-undo');
+    const btnBreakToggle = document.getElementById('btn-break-toggle');
+    const btnResetTrigger = document.getElementById('btn-reset-trigger');
+
+    const ticketOutput = document.getElementById('ticket-output');
+    const ticketName = document.getElementById('ticket-name');
+    const ticketToken = document.getElementById('ticket-token');
+    const ticketDate = document.getElementById('ticket-date');
+
+    const consultTimeSlider = document.getElementById('consult-time-slider');
+    const consultTimeDisplay = document.getElementById('consult-time-display');
+    const toggleCalcAvg = document.getElementById('toggle-calc-avg');
+
+    const resetModal = document.getElementById('reset-modal');
+    const btnResetCancel = document.getElementById('btn-reset-cancel');
+    const btnResetConfirm = document.getElementById('btn-reset-confirm');
+
+    // Stats
+    const statWaitingVal = document.getElementById('stat-waiting-val');
+    const statNextToken = document.getElementById('stat-next-token');
+    const statTimeVal = document.getElementById('stat-time-val');
+    const statTimeDesc = document.getElementById('stat-time-desc');
+    const statCompletedVal = document.getElementById('stat-completed-val');
+    const statAvgDuration = document.getElementById('stat-avg-duration');
+
+    // Tables
+    const waitingListBody = document.getElementById('waiting-list-body');
+    const skippedListBody = document.getElementById('skipped-list-body');
+    const completedListBody = document.getElementById('completed-list-body');
+
+    // Active Serving
+    const servingTokenNum = document.getElementById('serving-token-number');
+    const servingPatientName = document.getElementById('serving-patient-name');
+    const servingActions = document.getElementById('serving-actions');
+    const btnServingSkip = document.getElementById('btn-serving-skip');
+    const doctorStatusBadge = document.getElementById('doctor-status-badge');
+
+    // State listener hook
+    QueueApp.onStateUpdate((state) => {
+      renderDashboard(state);
+    });
+
+    // Register interactions
+    QueueApp.initWS();
+    QueueApp.fetchState();
+
+    // Form Submit (Add Patient)
+    addPatientForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = patientNameInput.value.trim();
+      const phone = patientPhoneInput.value.trim();
+
+      const newPatient = await QueueApp.apiRequest('/api/patients', 'POST', { name, phone }, btnSubmitPatient);
+      if (newPatient) {
+        // Trigger printer slip animation
+        ticketName.textContent = newPatient.name;
+        ticketToken.textContent = newPatient.tokenNumber;
+        ticketDate.textContent = new Date(newPatient.addedAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) + ' | ' + new Date(newPatient.addedAt).toLocaleDateString();
+        
+        ticketOutput.classList.add('printing');
+        QueueApp.showToast(`Token #${newPatient.tokenNumber} issued successfully!`, 'success');
+        
+        // Reset form inputs
+        patientNameInput.value = '';
+        patientPhoneInput.value = '';
+
+        // Withdraw ticket after 4 seconds
+        setTimeout(() => {
+          ticketOutput.classList.remove('printing');
+        }, 5000);
+      }
+    });
+
+    // Call Next Patient
+    btnCallNext.addEventListener('click', async () => {
+      await QueueApp.apiRequest('/api/call-next', 'POST', null, btnCallNext);
+    });
+
+    // Undo action
+    btnUndo.addEventListener('click', async () => {
+      await QueueApp.apiRequest('/api/undo', 'POST', null, btnUndo);
+    });
+
+    // Settings adjustments (Manual Avg Slider)
+    consultTimeSlider.addEventListener('input', (e) => {
+      consultTimeDisplay.textContent = e.target.value;
+    });
+
+    consultTimeSlider.addEventListener('change', async (e) => {
+      await QueueApp.apiRequest('/api/settings', 'POST', { averageConsultationTime: e.target.value });
+    });
+
+    // Toggle calculate historical speed checkbox
+    toggleCalcAvg.addEventListener('change', async (e) => {
+      await QueueApp.apiRequest('/api/settings', 'POST', { useHistoricalAverage: e.target.checked });
+    });
+
+    // Doctor break toggle
+    btnBreakToggle.addEventListener('click', async () => {
+      const isBreak = !QueueApp.state.doctorOnBreak;
+      const success = await QueueApp.apiRequest('/api/settings', 'POST', { doctorOnBreak: isBreak }, btnBreakToggle);
+      if (success) {
+        QueueApp.showToast(isBreak ? 'Doctor is now on a break.' : 'Doctor has returned.', 'info');
+      }
+    });
+
+    // Reset modals handlers
+    btnResetTrigger.addEventListener('click', () => {
+      resetModal.classList.add('active');
+    });
+
+    btnResetCancel.addEventListener('click', () => {
+      resetModal.classList.remove('active');
+    });
+
+    btnResetConfirm.addEventListener('click', async () => {
+      resetModal.classList.remove('active');
+      const success = await QueueApp.apiRequest('/api/reset', 'POST', null, btnResetConfirm);
+      if (success) {
+        QueueApp.showToast('Queue state reset successfully.', 'success');
+      }
+    });
+
+    // Skip current patient
+    btnServingSkip.addEventListener('click', async () => {
+      const currentCalling = QueueApp.state.queue.find(p => p.status === 'calling');
+      if (currentCalling) {
+        await QueueApp.apiRequest(`/api/skip/${currentCalling.tokenNumber}`, 'POST', null, btnServingSkip);
+      }
+    });
+
+    // Skip table action
+    async function skipPatient(tokenNum) {
+      await QueueApp.apiRequest(`/api/skip/${tokenNum}`, 'POST');
+    }
+
+    // Recall table action
+    async function recallPatient(tokenNum) {
+      await QueueApp.apiRequest(`/api/recall/${tokenNum}`, 'POST');
+    }
+
+    // Render entire dashboard from state
+    function renderDashboard(state) {
+      // 1. Sync config elements
+      consultTimeSlider.value = state.averageConsultationTime;
+      consultTimeDisplay.textContent = state.averageConsultationTime;
+      toggleCalcAvg.checked = state.useHistoricalAverage;
+
+      // 2. Doctor break UI update
+      if (state.doctorOnBreak) {
+        btnBreakToggle.textContent = '☕ Doctor is on Break (Resume)';
+        btnBreakToggle.classList.remove('btn-secondary');
+        btnBreakToggle.classList.add('btn-warning');
+        doctorStatusBadge.textContent = 'Doctor On Break';
+        doctorStatusBadge.className = 'badge badge-waiting';
+      } else {
+        btnBreakToggle.textContent = '☕ Mark Doctor On Break';
+        btnBreakToggle.classList.remove('btn-warning');
+        btnBreakToggle.classList.add('btn-secondary');
+        doctorStatusBadge.textContent = 'Doctor Active';
+        doctorStatusBadge.className = 'badge badge-calling';
+      }
+
+      // 3. Stats computation
+      const waiting = state.queue.filter(p => p.status === 'waiting');
+      const completed = state.queue.filter(p => p.status === 'completed');
+      const skipped = state.queue.filter(p => p.status === 'skipped');
+      const currentCalling = state.queue.find(p => p.status === 'calling');
+
+      statWaitingVal.textContent = waiting.length;
+      statNextToken.textContent = waiting.length > 0 ? `Token #${waiting[0].tokenNumber}` : 'None';
+      
+      // Active source indicator
+      statTimeVal.textContent = `${state.activeAverageTime}m`;
+      if (state.useHistoricalAverage) {
+        statTimeDesc.innerHTML = `<span class="text-success">Historical Mode (${state.completedDurations.length} sessions)</span>`;
+      } else {
+        statTimeDesc.textContent = 'Manual Target';
+      }
+
+      statCompletedVal.textContent = completed.length;
+      if (state.completedDurations.length > 0) {
+        const sum = state.completedDurations.reduce((a,b)=>a+b, 0);
+        const avg = Math.round((sum / state.completedDurations.length) * 10) / 10;
+        statAvgDuration.textContent = `${avg}m`;
+      } else {
+        statAvgDuration.textContent = '0m';
+      }
+
+      // Disable/enable call controls
+      btnCallNext.disabled = (waiting.length === 0 && !currentCalling);
+
+      // 4. Serving details update
+      if (currentCalling) {
+        servingTokenNum.textContent = `Token #${currentCalling.tokenNumber}`;
+        servingPatientName.textContent = currentCalling.name;
+        servingActions.style.display = 'flex';
+      } else {
+        servingTokenNum.textContent = 'Token #--';
+        servingPatientName.textContent = 'No patient active';
+        servingActions.style.display = 'none';
+      }
+
+      // 5. Build Waiting Table
+      if (waiting.length === 0) {
+        waitingListBody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: var(--text-muted);">No patients waiting.</td></tr>`;
+      } else {
+        waitingListBody.innerHTML = '';
+        waiting.forEach((p, idx) => {
+          // Wait estimation calculation
+          const hasActive = !!currentCalling;
+          const waitMins = (idx + (hasActive ? 1 : 0)) * state.activeAverageTime;
+          const waitStr = waitMins === 0 ? 'Next' : `Est. ~${waitMins} mins`;
+
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td><strong>#${p.tokenNumber}</strong></td>
+            <td>${p.name}</td>
+            <td>${p.phone || '<span class="text-muted">—</span>'}</td>
+            <td><span class="${waitMins === 0 ? 'text-success' : 'text-warning'}">${waitStr}</span></td>
+            <td>
+              <button onclick="skipPatient(${p.tokenNumber})" class="btn btn-danger" style="padding: 0.35rem 0.75rem; font-size: 0.75rem;">Skip</button>
+            </td>
+          `;
+          waitingListBody.appendChild(tr);
+        });
+      }
+
+      // 6. Build Skipped Table
+      if (skipped.length === 0) {
+        skippedListBody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: var(--text-muted);">No skipped patients.</td></tr>`;
+      } else {
+        skippedListBody.innerHTML = '';
+        skipped.forEach(p => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td><strong>#${p.tokenNumber}</strong></td>
+            <td>${p.name}</td>
+            <td>${p.phone || '<span class="text-muted">—</span>'}</td>
+            <td><span class="badge badge-skipped">Skipped</span></td>
+            <td>
+              <button onclick="recallPatient(${p.tokenNumber})" class="btn btn-primary" style="padding: 0.35rem 0.75rem; font-size: 0.75rem;">Recall</button>
+            </td>
+          `;
+          skippedListBody.appendChild(tr);
+        });
+      }
+
+      // 7. Build Completed Table
+      if (completed.length === 0) {
+        completedListBody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: var(--text-muted);">No patients completed today.</td></tr>`;
+      } else {
+        completedListBody.innerHTML = '';
+        // Show most recent completed first
+        const sortedCompleted = [...completed].reverse();
+        sortedCompleted.forEach(p => {
+          const calledTime = new Date(p.calledAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+          const completedTime = new Date(p.completedAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+          
+          let durationStr = 'N/A';
+          if (p.completedAt && p.calledAt) {
+            const diffMin = Math.round(((p.completedAt - p.calledAt) / 60000) * 10) / 10;
+            durationStr = `${diffMin} mins`;
+          }
+
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td><strong>#${p.tokenNumber}</strong></td>
+            <td>${p.name}</td>
+            <td>${calledTime}</td>
+            <td>${completedTime}</td>
+            <td><span class="text-success">${durationStr}</span></td>
+          `;
+          completedListBody.appendChild(tr);
+        });
+      }
+    }
+  </script>
+</body>
+</html>
